@@ -2,7 +2,7 @@
 
 ![AbuseIPDB](https://socialify.git.ci/CcMarc/AbuseIPDB/image?custom_description=Block+abusive+IPs+on+your+Zen+Cart+store+with+AbuseIPDB+scores%2C+flood+protection+and+session+rate+limiting&description=1&font=Inter&forks=1&issues=1&language=1&name=1&owner=0&pattern=Signal&pulls=1&stargazers=1&theme=Auto)
 
-[![Version](https://badgen.net/badge/version/v4.0.19/0e8a16)](https://github.com/CcMarc/AbuseIPDB/blob/main/CHANGELOG.md) [![PHP](https://badgen.net/badge/php/8.0%2B/777BB4)](https://www.php.net/)
+[![Version](https://badgen.net/badge/version/v4.1.0/0e8a16)](https://github.com/CcMarc/AbuseIPDB/blob/main/CHANGELOG.md) [![PHP](https://badgen.net/badge/php/8.0%2B/777BB4)](https://www.php.net/)
 [![Zen Cart](https://badgen.net/badge/zen%20cart/2.2.2%2B/F6851F)](https://www.zen-cart.com/)
 [![License](https://badgen.net/badge/license/GPL/blue)](LICENSE.md)
 [![Last Commit](https://badgen.net/github/last-commit/CcMarc/AbuseIPDB/main)](https://github.com/CcMarc/AbuseIPDB/commits/main)
@@ -38,7 +38,9 @@ blocks to `.htaccess`. Everything is managed from the admin.
 
 ## Requirements
 
-- Zen Cart 2.2.2 or later
+- Zen Cart 2.2.2 or later. 2.2.3 is recommended, above all with session
+  rate limiting, because it is stricter about where it takes a visitor's IP
+  from
 - PHP 8.0 or later (PHP 8.5 recommended)
 - Apache 2.4 for session blocking in `.htaccess` (`Require not ip`), and an
   `.htaccess` file in the store's root folder. Zen Cart does not ship one,
@@ -67,6 +69,7 @@ in Plugin Manager. Settings, cached scores and blocks are kept.
 
 | From | What to know |
 | ---- | ------------ |
+| v4.0.10 to v4.0.19 | If your `.htaccess` has access rules of its own, such as a password or `Require ip`, a block from these versions could switch them off. The upgrade puts that right. Check afterwards that your rules work, and see [Access rules of your own](#access-rules-of-your-own). No new settings |
 | v4.0.17 or v4.0.18 | Flood blocks are shorter: they now end after their `Flood Reset (seconds)` setting. Before, 1800 meant 30 hours for country and foreign flood, and 2-octet and 3-octet blocks had no time limit. Raise the settings if you want longer blocks. Two new settings, the minimum scores for 2-octet and 3-octet flood, start at 0, which blocks as before |
 | v4.0.16 | One new setting, `Additional Home Country Codes`, empty by default. Nothing changes until you fill it in |
 | v4.0.15 | If you plan to uninstall the plugin, upgrade first so the corrected uninstaller is the one that runs |
@@ -110,7 +113,8 @@ backups.
   if you no longer need them.
 - If `.htaccess` is not writable, or **Write Session Blocks to .htaccess?**
   is false, the section stays and a message tells you which lines to
-  delete. Until then those IPs stay blocked.
+  delete. Until then those IPs stay blocked. In every other case only the module's
+  own lines are taken out.
 
 ## Features
 
@@ -189,9 +193,11 @@ session.
   chmod 775 /path/to/zen-cart
   ```
 
-- The section looks like this and is created on the first block:
+- The section looks like this. It is created on the first block and taken
+  out with the last one. There is no need to add it yourself:
 
   ```
+  AuthMerging And
   <RequireAll>
       Require all granted
       # AbuseIPDB Session Blocks Start
@@ -204,6 +210,34 @@ session.
   from touching the file. Blocks are still recorded and shown in the
   console.
 
+### Access rules of your own
+
+Apache lets a visitor in when one of several access rules allows it. A block
+has to allow everyone but the blocked IPs, so in a file with a password or a
+`Require ip` line it would switch that rule off.
+
+- The plugin leaves such a file alone. The console then shows **Own access
+  rules**. Blocks are listed there, but they do not stop anyone.
+- To have both, put your rules inside `<RequireAll>`. The plugin adds its
+  lines in there, and a visitor then has to pass both:
+
+  ```
+  AuthType Basic
+  AuthName "Staging"
+  AuthUserFile "/home/you/.htpasswds/passwd"
+  <RequireAll>
+      Require valid-user
+  </RequireAll>
+  ```
+
+- If one of several rules is enough, for example a password or your office
+  IP, put a `<RequireAny>` around them, inside the `<RequireAll>`.
+- When you add a password later, for example to a copy of your store, the
+  section is taken out on the next page view, as long as the plugin is
+  enabled.
+- Rules in `<Files>` or `<FilesMatch>` cover only those files and do not
+  count. Rules set above the store's folder stay in force beside the section.
+
 ### AbuseIPDB Console
 
 Under Tools > AbuseIPDB Console.
@@ -213,8 +247,8 @@ Under Tools > AbuseIPDB Console.
   blocked, when it expires and a note. Block an IP by hand, unblock one or
   many, change expiry, or unblock and whitelist in one step.
 - **Status tiles**: active blocks, blocks expiring in 24 hours, the expiry
-  setting, whether `.htaccess` matches the block list, and your remaining
-  API quota.
+  setting, whether `.htaccess` matches the block list or has access rules of
+  your own, and your remaining API quota.
 - **Backups**: a copy of `.htaccess` is saved before every change. The
   five newest are kept and any of them can be restored.
 - **IP Lookup**: what the module already knows about an IP, including its
@@ -223,7 +257,9 @@ Under Tools > AbuseIPDB Console.
 
 Safeguards:
 
-- Whitelisted IPs are never written to `.htaccess`.
+- Whitelisted IPs are never written to `.htaccess`, however an IPv6 address
+  is written.
+- A block never switches off access rules of your own.
 - The console refuses to block the address you are logged in from.
 - Every write is locked and checked. If the check fails the previous file
   is put back and the error is logged.
@@ -312,7 +348,7 @@ check, which saves API calls. Spiders are recognized with Zen Cart's own
 ## Translations
 
 All admin text lives in language files. English is in
-`zc_plugins/AbuseIPDB/v4.0.19/admin/includes/languages/english/extra_definitions/`:
+`zc_plugins/AbuseIPDB/v4.1.0/admin/includes/languages/english/extra_definitions/`:
 
 - `lang.abuseipdb_admin.php`: the console, the Who's Online shields and
   legend, the dashboard widget and the settings page helpers.
@@ -365,4 +401,4 @@ for your own store, its data and its backups.
 
 ## License
 
-GNU General Public License (GPL), see [LICENSE.md](LICENSE.md).
+GNU General Public License v2 (GPL), see [LICENSE.md](LICENSE.md).

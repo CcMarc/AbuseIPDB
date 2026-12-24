@@ -3,6 +3,41 @@
 File headers (`@version` / `@updated`) record the release that last modified
 each file, not the current release, the same convention as Zen Cart core.
 
+## v4.1.0 (12-24-2026)
+
+Session blocks
+
+- Security: a block in `.htaccess` no longer switches off access rules of
+  your own, such as a password or an allowed IP. A file with such rules is
+  left alone, and the console shows why. The upgrade takes out sections that
+  earlier versions wrote beside them. Rules set above the store's folder stay
+  in force too.
+- Bug fix: blocks go into an existing `<RequireAll>` only when it covers the
+  whole folder. In a `<FilesMatch>` they had almost no effect.
+- Bug fix: a whitelisted IPv6 address is not blocked in `.htaccess`, and the
+  console recognizes your own, however the address is written.
+- The section is taken out with its last block, and the file is then exactly
+  as it was before. The same goes for uninstall.
+
+Admin
+
+- Bug fix: malformed requests to the console page no longer log PHP warnings.
+- Bug fix: a note or a search with characters such as `&` or `<` is shown the
+  way it was typed.
+- The console says so when an IP address in a request is not valid.
+
+Other
+
+- The shared functions are loaded only where they are used, so that a later
+  upgrade cannot load them twice.
+- On a Zen Cart version that is too old, the installer names the version it
+  really needs, which is 2.1.0. 2.2.2 or later is still recommended.
+- README: how to use blocks together with access rules of your own.
+
+Upgrade from any version with Upgrade in Plugin Manager. No settings are
+added. If your `.htaccess` has access rules of its own, check afterwards that
+they work.
+
 ## v4.0.19 (12-24-2026)
 
 Lookups
