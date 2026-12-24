@@ -3,6 +3,72 @@
 File headers (`@version` / `@updated`) record the release that last modified
 each file, not the current release, the same convention as Zen Cart core.
 
+## v4.0.19 (12-24-2026)
+
+Lookups
+
+- Bug fix: a slow or unreachable AbuseIPDB service no longer holds up the
+  store. A lookup takes three seconds at most, and after a failure lookups
+  pause for one minute, or for up to 15 minutes when the quota has run out.
+  Before, every new visitor waited for the service, and with the quota used
+  up every page view asked again.
+- Bug fix: a companion plugin whose table has no `defer_count` column no
+  longer stops the storefront with an error.
+
+Flood protection
+
+- Bug fix: flood blocks end after their reset time. 2-octet and 3-octet
+  blocks had no time limit and could last for days. Country and foreign
+  flood counted the seconds as minutes, so 1800 lasted 30 hours instead of
+  30 minutes. Visitors who come back after a reset are counted again.
+- New settings `2-Octet Flood Minimum Score` and `3-Octet Flood Minimum
+  Score`, for stores whose real customers share an IP range. Both start at
+  0, which blocks as before.
+
+Lists
+
+- Bug fix: a full IP in the blacklist file no longer also blocks longer
+  ones, such as 192.0.2.40 for 192.0.2.4. Partial entries match whole parts.
+- Whitelist, blacklist and test IPs may have a space after the comma, and
+  IPv6 addresses match however they are written.
+
+Session blocks
+
+- Bug fix: a new block is written to `.htaccess` at once. The latest one
+  could be missing until the next block was added.
+- Uninstall removes the module's section from `.htaccess`, so no IP stays
+  blocked, and removes the `.htaccess` backups. If the file cannot be
+  changed, a message says which lines to delete.
+
+Admin
+
+- Security: the blacklist button on Who's Online now needs the admin
+  security token.
+- Security: the debug log no longer contains the API key.
+- Who's Online, the console's IP Lookup and the storefront use the same
+  rules, so a shield is shown only while the visitor is really blocked.
+- The dashboard widget shows how many IPs are blocked now. It counted lines
+  of the log before.
+
+Other
+
+- Bug fix: IP cleanup runs once a day instead of on every page view, and an
+  upgrade no longer resets `Cache Cleanup Period (in days)` to 10.
+- Bug fix: two visitors arriving at the same moment on a new installation
+  no longer get an error page.
+- Bug fix: the Page Not Found option works for a store in a subfolder.
+- Bug fix: Test Mode blocks a test IP from its first page view.
+- Uninstall removes the plugin's entries from the admin profiles.
+- On a Zen Cart version that is too old, the installer shows a message
+  instead of an error page.
+- Removed an unused example page.
+- README corrected where it did not match the code, and an Uninstall
+  section added.
+
+Upgrade from v4.0.18 with Upgrade in Plugin Manager. Two settings are added.
+Flood blocks are shorter now. If you want longer ones, raise the `Flood
+Reset (seconds)` settings.
+
 ## v4.0.18 (11-23-2026)
 
 - French and Japanese translations of the admin text are included.

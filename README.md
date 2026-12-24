@@ -2,7 +2,7 @@
 
 ![AbuseIPDB](https://socialify.git.ci/CcMarc/AbuseIPDB/image?custom_description=Block+abusive+IPs+on+your+Zen+Cart+store+with+AbuseIPDB+scores%2C+flood+protection+and+session+rate+limiting&description=1&font=Inter&forks=1&issues=1&language=1&name=1&owner=0&pattern=Signal&pulls=1&stargazers=1&theme=Auto)
 
-[![Version](https://badgen.net/badge/version/v4.0.18/0e8a16)](https://github.com/CcMarc/AbuseIPDB/blob/main/CHANGELOG.md) [![PHP](https://badgen.net/badge/php/8.0%2B/777BB4)](https://www.php.net/)
+[![Version](https://badgen.net/badge/version/v4.0.19/0e8a16)](https://github.com/CcMarc/AbuseIPDB/blob/main/CHANGELOG.md) [![PHP](https://badgen.net/badge/php/8.0%2B/777BB4)](https://www.php.net/)
 [![Zen Cart](https://badgen.net/badge/zen%20cart/2.2.2%2B/F6851F)](https://www.zen-cart.com/)
 [![License](https://badgen.net/badge/license/GPL/blue)](LICENSE.md)
 [![Last Commit](https://badgen.net/github/last-commit/CcMarc/AbuseIPDB/main)](https://github.com/CcMarc/AbuseIPDB/commits/main)
@@ -40,7 +40,9 @@ blocks to `.htaccess`. Everything is managed from the admin.
 
 - Zen Cart 2.2.2 or later
 - PHP 8.0 or later (PHP 8.5 recommended)
-- Apache 2.4 for session blocking in `.htaccess` (`Require not ip`)
+- Apache 2.4 for session blocking in `.htaccess` (`Require not ip`), and an
+  `.htaccess` file in the store's root folder. Zen Cart does not ship one,
+  so create an empty file if you have none
 - A free [AbuseIPDB](https://www.abuseipdb.com) account and API key
 
 ## Install
@@ -65,6 +67,7 @@ in Plugin Manager. Settings, cached scores and blocks are kept.
 
 | From | What to know |
 | ---- | ------------ |
+| v4.0.17 or v4.0.18 | Flood blocks are shorter: they now end after their `Flood Reset (seconds)` setting. Before, 1800 meant 30 hours for country and foreign flood, and 2-octet and 3-octet blocks had no time limit. Raise the settings if you want longer blocks. Two new settings, the minimum scores for 2-octet and 3-octet flood, start at 0, which blocks as before |
 | v4.0.16 | One new setting, `Additional Home Country Codes`, empty by default. Nothing changes until you fill it in |
 | v4.0.15 | If you plan to uninstall the plugin, upgrade first so the corrected uninstaller is the one that runs |
 | v4.0.14 | The AbuseIPDB Console is added under Tools. Existing `.htaccess` session blocks are imported and show as "Imported". Blocks now expire after 30 days by default, counted from the day you upgrade. Set `Session Block Expiry (days)` to 0 to keep the old behavior |
@@ -97,6 +100,18 @@ the daily limit to 5,000.
 
 Setting it back to false removes the widget and may lose the higher limit.
 
+## Uninstall
+
+Use **Uninstall** in Plugin Manager. It removes the settings, the tables,
+the admin pages, the module's section in `.htaccess` and the `.htaccess`
+backups.
+
+- `includes/blacklist.txt` and the log files are kept. Delete them yourself
+  if you no longer need them.
+- If `.htaccess` is not writable, or **Write Session Blocks to .htaccess?**
+  is false, the section stays and a message tells you which lines to
+  delete. Until then those IPs stay blocked.
+
 ## Features
 
 ### Score blocking and cache
@@ -106,25 +121,27 @@ Setting it back to false removes the widget and may lose the higher limit.
 - Scores are cached in the database so an IP is looked up once per cache
   period. High scoring IPs can be cached for longer.
 - Old cache records are removed once a day when IP Cleanup is enabled.
-- Test mode logs chosen IPs as blocked whatever their score, for checking
-  your setup.
+- Test mode blocks the IPs in `Test IP Addresses` whatever their score, for
+  checking your setup.
 
 ### Whitelist and blacklist
 
 - Whitelisted IPs skip every check. Blacklisted IPs are blocked at once.
-  Enter them comma separated with no spaces, for example
-  `192.168.1.1,192.168.2.2`.
+  Enter them comma separated, for example `192.168.1.1,192.168.2.2`.
 - **Enable IP Blacklist File?** adds a file with one full or partial IP per
-  line. A match is blocked before any other check.
+  line. A match is blocked without a lookup.
+- A full IP in the file blocks only that address. A partial one covers
+  whole parts, so `192.0.2` blocks `192.0.2.4` but not `192.0.20.4`.
+  Anything after a `#` is a comment.
 
 ### Flood protection
 
-Hits are counted by 2-octet prefix (`192.168`), by 3-octet prefix
-(`192.168.1`) and by country code.
+Visitors are counted by 2-octet prefix (`192.168`), by 3-octet prefix
+(`192.168.1`) and by country code. IPv6 visitors are not counted.
 
-- **2-octet and 3-octet flood**: blocks a range when its count passes the
+- **2-octet and 3-octet flood**: blocks a range when its count reaches the
   threshold.
-- **Country flood**: when one country passes the threshold, visitors from
+- **Country flood**: when one country reaches the threshold, visitors from
   it are blocked if their score is at or above
   `Country Flood Minimum Score` (default 5).
 - **Foreign flood**: the same check with its own lower threshold and
@@ -134,11 +151,15 @@ Hits are counted by 2-octet prefix (`192.168`), by 3-octet prefix
   store that sells in several countries. They are treated exactly like
   your default country: foreign flood skips them, and country flood
   applies to them as it does to your default country.
-- **Score safe**: country and foreign flood only block an IP that also
-  meets the minimum score, so a sale or a newsletter does not lock out
-  real customers.
+- **Minimum scores**: a flood check only blocks an IP that also meets its
+  minimum score, so a sale or a newsletter does not lock out real
+  customers. For country and foreign flood it is 5. For 2-octet and 3-octet
+  flood it is 0, which blocks the whole range. Raise it if real customers
+  share a range, for example on a mobile network. The trade-off: an address
+  nobody has reported is then never blocked by that check.
 - **Counters reset** when no new visitor from that prefix or country has
-  been counted for the reset time.
+  been counted for the reset time, which is set in seconds. The block ends
+  then, and visitors who come back are counted again.
 
 ### Manual country blocking
 
@@ -147,14 +168,20 @@ example `VN,CN,RU`.
 
 ### Session rate limiting
 
-Stops bots that open sessions very quickly.
+Stops bots that open sessions very quickly. Each page view counts as one
+session.
 
-- An IP that creates more sessions than the threshold in the time window
-  (default 100 in 60 seconds) is queued and then written to its own
-  section of `.htaccess`.
+- An IP that reaches the threshold in the time window (default 100 in 60
+  seconds) is queued, and the next page view of any visitor writes it to
+  its own section of `.htaccess`.
 - Blocks expire on their own (default 30 days). No cron job is needed.
+  While the plugin is disabled or **Enable AbuseIPDB?** is false, the blocks
+  stay and do not expire.
 - Requires Apache 2.4. On other servers use the server's own rate
   limiting.
+- Behind Cloudflare or another proxy, Apache needs `mod_remoteip` set up to
+  see the visitor's own IP. Without it, blocks in `.htaccess` do not reach
+  the visitor.
 - `.htaccess` and its folder must be writable by the web server user:
 
   ```bash
@@ -166,9 +193,10 @@ Stops bots that open sessions very quickly.
 
   ```
   <RequireAll>
-  # AbuseIPDB Session Blocks Start
-  Require not ip <IP>
-  # AbuseIPDB Session Blocks End
+      Require all granted
+      # AbuseIPDB Session Blocks Start
+      Require not ip <IP>
+      # AbuseIPDB Session Blocks End
   </RequireAll>
   ```
 
@@ -242,9 +270,12 @@ check, which saves API calls. Spiders are recognized with Zen Cart's own
 
 ### API limits and other integrations
 
-- When the AbuseIPDB quota runs out, lookups fail safely. An IP without a
-  score is treated as neutral and is never blocked by flood or country
-  rules.
+- A lookup may take three seconds at most. When AbuseIPDB does not answer
+  or returns an error, lookups pause for one minute, or for up to 15
+  minutes when the quota has run out. Pages load normally during a pause,
+  and scores already in the cache keep working.
+- An IP without a score counts as score 0. It is not blocked by its score,
+  nor by a flood check that has a minimum score above 0.
 - After every API call the module records the quota AbuseIPDB reported.
   It is shown on the settings page and in the console, and costs no extra
   API calls.
@@ -256,28 +287,32 @@ check, which saves API calls. Spiders are recognized with Zen Cart's own
 ## How a request is checked
 
 1. A whitelisted IP is let through.
-2. Session rate limiting counts the session and queues the IP for an
-   `.htaccess` block when it passes the threshold.
+2. A visitor that a companion plugin has in hand is let through, when
+   **Defer to External Triage** is on.
 3. A blacklisted IP is blocked.
-4. The score is read from the cache, or from the AbuseIPDB API when the
-   cache has no current record. Known spiders skip this when allowed.
-5. Flood counters are updated. Then the 2-octet and 3-octet floods,
-   country flood, foreign flood and manual country blocks are checked.
-6. An IP whose score is at or above the threshold is blocked.
-7. Anything else is treated as safe.
+4. A known spider is let through, when allowed.
+5. The score is read from the cache, or from the AbuseIPDB API when the
+   cache has no current record.
+6. Flood counters are updated.
+7. Session rate limiting counts the session and queues the IP for an
+   `.htaccess` block when it reaches the threshold.
+8. Manual country blocks, the 2-octet and 3-octet floods, country flood and
+   foreign flood are checked.
+9. An IP whose score is at or above the threshold is blocked.
+10. Anything else is treated as safe.
 
 ## Compatibility
 
 | Zen Cart | Status |
 | -------- | ------ |
-| 2.2.2 | Developed and tested, including live production use |
-| 2.2.0 and 2.2.1 | Not tested |
-| 2.1.x and earlier | Not supported |
+| 2.2.2 and 2.2.3 | Developed and tested, including live production use |
+| 2.1.0 to 2.2.1 | Installs, but is not supported |
+| Below 2.1.0 | Does not install |
 
 ## Translations
 
 All admin text lives in language files. English is in
-`zc_plugins/AbuseIPDB/v4.0.18/admin/includes/languages/english/extra_definitions/`:
+`zc_plugins/AbuseIPDB/v4.0.19/admin/includes/languages/english/extra_definitions/`:
 
 - `lang.abuseipdb_admin.php`: the console, the Who's Online shields and
   legend, the dashboard widget and the settings page helpers.
@@ -290,12 +325,15 @@ A translation overrides them from its own `lang.menu.php`.
 French and Japanese are included, translated by
 [piloujp](https://github.com/piloujp).
 
+The installer's own messages are in `Installer/languages/`, in `main.php`
+of each language.
+
 To add a language, copy the three files from the `french` folder to the
 matching folder for your language, for example
-`admin/includes/languages/german/extra_definitions/`, and translate the
-values. The keys stay as they are. Strings that build sentences are sprintf
-templates, so word order is yours. Anything you leave out falls back to
-English.
+`admin/includes/languages/german/extra_definitions/`, copy
+`Installer/languages/french/` the same way, and translate the values. The
+keys stay as they are. Strings that build sentences are sprintf templates,
+so word order is yours. Anything you leave out falls back to English.
 
 Log files are written in English.
 
@@ -315,7 +353,7 @@ This plugin is provided as is, on a best effort basis. There is no
 guaranteed support or response time.
 
 - Questions and general help: the
-  [Zen Cart support thread](https://www.zen-cart.com/showthread.php?229438-AbuseIPDB-Integration-module)
+  [Zen Cart support thread](https://www.zen-cart.com/threads/205541)
   or [GitHub issues](https://github.com/CcMarc/AbuseIPDB/issues).
 
 ## Disclaimer
