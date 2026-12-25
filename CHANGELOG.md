@@ -3,6 +3,33 @@
 File headers (`@version` / `@updated`) record the release that last modified
 each file, not the current release, the same convention as Zen Cart core.
 
+## v4.1.1 (12-25-2026)
+
+Session blocks
+
+- Security: the upgrade takes out the section of an earlier version wherever
+  it stands in `.htaccess`, also when the file was edited since. v4.1.0 could
+  leave a part of it beside access rules of your own, such as a password.
+- When lines in there may be yours, they stay, and a red message names them.
+  It is shown after the upgrade, after an uninstall and in the console.
+- Bug fix: a rule of your own that you put inside the section's
+  `<RequireAll>`, such as a password, always stays. v4.1.0 could turn it into
+  a comment.
+- Bug fix: a `<RequireAll>` that Apache 2.4 skips, in a section for Apache
+  2.2, is no longer used for blocks.
+- Blocking an IP that your own `.htaccess` allows with `Allow from` now says
+  so. Before, the console showed it as blocked.
+
+Other
+
+- The manifest names the oldest Zen Cart version, for the check that Zen Cart
+  3.0.0 adds.
+- README: the section has not been tested on LiteSpeed.
+
+Upgrade from any version with Upgrade in Plugin Manager. No settings are
+added. If your `.htaccess` has access rules of its own, check afterwards that
+they work.
+
 ## v4.1.0 (12-24-2026)
 
 Session blocks
