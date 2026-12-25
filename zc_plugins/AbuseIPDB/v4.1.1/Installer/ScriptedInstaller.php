@@ -6,8 +6,8 @@
  * @author      Marcopolo
  * @copyright   2023-2026
  * @license     GNU General Public License (GPL) - https://www.zen-cart.com/license/2_0.txt
- * @version     4.1.0
- * @updated     12-24-2026
+ * @version     4.1.1
+ * @updated     12-25-2026
  * @github      https://github.com/CcMarc/AbuseIPDB
  */
 
@@ -21,7 +21,7 @@ class ScriptedInstaller extends ScriptedInstallBase
 {
     protected string $configGroupTitle = 'AbuseIPDB Configuration';
 
-    public const ABUSEIPDB_CURRENT_VERSION = '4.1.0';
+    public const ABUSEIPDB_CURRENT_VERSION = '4.1.1';
 
     private const SETTING_COUNT = 60;
     protected int $configurationGroupId;
@@ -291,7 +291,7 @@ class ScriptedInstaller extends ScriptedInstallBase
      */
     private function updateHtaccess(): void
     {
-        global $db, $messageStack;
+        global $db;
         try {
             foreach (['ABUSEIPDB_HTACCESS_BLOCK_EXPIRY_DAYS', 'ABUSEIPDB_HTACCESS_WRITE_ENABLED'] as $key) {
                 if (!defined($key)) {
@@ -313,19 +313,28 @@ class ScriptedInstaller extends ScriptedInstallBase
                 }
             }
 
-            $file = DIR_FS_CATALOG . '.htaccess';
-            if (empty(abuseipdb_block_table_ips()) && !str_contains((string)@file_get_contents($file), '# AbuseIPDB Session Blocks')) {
-                return;
+            $content = (string)@file_get_contents(DIR_FS_CATALOG . '.htaccess');
+            if (!empty(abuseipdb_block_table_ips()) || str_contains($content, '# AbuseIPDB Session Blocks')) {
+                $status = abuseipdb_htaccess_sync();
+                if ($status === 'failed' || $status === 'busy') {
+                    error_log('AbuseIPDB upgrade: the session blocks were recorded, but .htaccess could not be updated (' . $status . '). Open Tools > AbuseIPDB Console and use Rewrite section.');
+                }
             }
-            $status = abuseipdb_htaccess_sync();
-            if ($status === 'failed' || $status === 'busy') {
-                error_log('AbuseIPDB upgrade: the session blocks were recorded, but .htaccess could not be updated (' . $status . '). Open Tools > AbuseIPDB Console and use Rewrite section.');
-            }
-            if (abuseipdb_htaccess_rules_are_off((string)@file_get_contents($file))) {
-                $messageStack->add_session(AIPDB_INSTALL_HTACCESS_RULES_OFF, 'error');
-            }
+            $this->warnAboutOpenLines();
         } catch (Throwable $e) {
             error_log('AbuseIPDB upgrade: updating the session blocks in .htaccess failed. Error: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Say so when a <RequireAll> in .htaccess lets everyone in, so that access rules of the store do nothing.
+     */
+    private function warnAboutOpenLines(): void
+    {
+        global $messageStack;
+        $lines = abuseipdb_htaccess_open_lines((string)@file_get_contents(DIR_FS_CATALOG . '.htaccess'));
+        if ($lines !== '') {
+            $messageStack->add_session(sprintf(AIPDB_INSTALL_HTACCESS_RULES_OFF, $lines), 'error');
         }
     }
 
@@ -847,6 +856,7 @@ class ScriptedInstaller extends ScriptedInstallBase
             if (!abuseipdb_htaccess_uninstall()) {
                 $messageStack->add_session(AIPDB_INSTALL_HTACCESS_LEFT, 'caution');
             }
+            $this->warnAboutOpenLines();
 
             // Deregister admin page
             zen_deregister_admin_pages(['configAbuseIPDB', 'toolsAbuseIPDBConsole']);

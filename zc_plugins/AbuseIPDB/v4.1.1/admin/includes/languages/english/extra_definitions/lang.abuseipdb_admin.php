@@ -6,8 +6,8 @@
  * @author      Marcopolo
  * @copyright   2023-2026
  * @license     GNU General Public License (GPL) - https://www.zen-cart.com/license/2_0.txt
- * @version     4.1.0
- * @updated     12-24-2026
+ * @version     4.1.1
+ * @updated     12-25-2026
  * @github      https://github.com/CcMarc/AbuseIPDB
  */
 
@@ -33,6 +33,7 @@ return [
     'AIPDB_CON_MSG_NOT_BLOCKED' => '%1$s was not blocked: %2$s.',
     'AIPDB_CON_SKIP_WHITELISTED' => 'whitelisted',
     'AIPDB_CON_SKIP_ALREADY_BLOCKED' => 'already blocked',
+    'AIPDB_CON_SKIP_ALLOWED' => 'your .htaccess allows it with an Allow from line',
     'AIPDB_CON_MSG_RECORDED' => '%s was recorded, but .htaccess could not be updated. It will be retried on the next storefront page view. See the Logs tab.',
     'AIPDB_CON_MSG_BLOCKED' => '%s blocked.',
     'AIPDB_CON_MSG_UNBLOCKED' => '%s unblocked.',
@@ -62,7 +63,7 @@ return [
     'AIPDB_CON_FILE_MISSING' => 'Missing',
     'AIPDB_CON_FILE_WRITING_OFF' => 'Writing off',
     'AIPDB_CON_FILE_OWN_RULES' => 'Own access rules',
-    'AIPDB_CON_FILE_RULES_OFF' => 'Your rules are off',
+    'AIPDB_CON_FILE_RULES_OFF' => 'Your rules are off (lines %s)',
     'AIPDB_CON_FILE_NOT_WRITABLE' => 'Not writable',
     'AIPDB_CON_FILE_OUT_OF_SYNC' => 'Out of sync (%s)',
     'AIPDB_CON_FILE_IN_SYNC' => 'In sync',
@@ -76,7 +77,7 @@ return [
     'AIPDB_CON_HTACCESS_TIP' => 'In sync means the section in .htaccess lists exactly the blocks shown here. Use Rewrite section to bring them back in line.',
     'AIPDB_CON_HTACCESS_TIP_INPLACE' => 'Writes are done in place because the web server does not own this file. Make the web server user the owner of .htaccess and its folder writable to get atomic writes.',
     'AIPDB_CON_HTACCESS_TIP_OWN_RULES' => 'Your .htaccess has access rules of its own, such as a password. A block in the same file would switch them off, so the plugin leaves the file alone. Blocks are listed here, but they do not stop anyone. To have both, put your rules inside <RequireAll>. The readme shows how.',
-    'AIPDB_CON_HTACCESS_TIP_RULES_OFF' => 'Your .htaccess has access rules of its own, such as a password, and the AbuseIPDB section in the same file switches them off. The plugin cannot take the section out, because writing is switched off or the file is not writable. Delete the <RequireAll> that holds "# AbuseIPDB Session Blocks Start".',
+    'AIPDB_CON_HTACCESS_TIP_RULES_OFF' => 'Your .htaccess has access rules of its own, such as a password, but they are switched off: the <RequireAll> in lines %s lets everyone in. Move your rules into that <RequireAll>, or delete it if you do not need what is in it. The plugin leaves this to you, because the lines in there may be yours or the file cannot be changed.',
     'AIPDB_CON_TILE_QUOTA' => 'API quota',
     'AIPDB_CON_QUOTA_LEFT' => '%1$s of %2$s left',
     'AIPDB_CON_QUOTA_NONE' => 'No API calls recorded yet',

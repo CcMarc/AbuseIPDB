@@ -6,8 +6,8 @@
  * @author      Marcopolo
  * @copyright   2023-2026
  * @license     GNU General Public License (GPL) - https://www.zen-cart.com/license/2_0.txt
- * @version     4.1.0
- * @updated     12-24-2026
+ * @version     4.1.1
+ * @updated     12-25-2026
  * @github      https://github.com/CcMarc/AbuseIPDB
  */
 
@@ -65,7 +65,10 @@ while (!$rows->EOF) {
 $htaccess_path = DIR_FS_CATALOG . '.htaccess';
 $htaccess_content = is_file($htaccess_path) ? (string)@file_get_contents($htaccess_path) : '';
 $file_ips = abuseipdb_htaccess_section_ips($htaccess_content);
-$differences = count(array_diff($table_ips, $file_ips)) + count(array_diff($file_ips, $table_ips));
+$layout = abuseipdb_htaccess_layout($htaccess_content) ?? ['listed' => [], 'allowed' => []];
+$refused_ips = array_diff($layout['listed'], $layout['allowed']);
+$differences = count(array_diff($table_ips, $file_ips, $refused_ips)) + count(array_diff($file_ips, $table_ips));
+$open_lines = abuseipdb_htaccess_open_lines($htaccess_content);
 $file_detail = is_file($htaccess_path)
     ? sprintf(AIPDB_CON_FILE_DETAIL, number_format(filesize($htaccess_path) / 1024, 1), date('M d H:i', (int)filemtime($htaccess_path)))
     : '';
@@ -73,9 +76,9 @@ $write_mode = abuseipdb_htaccess_write_mode();
 $file_tip = AIPDB_CON_HTACCESS_TIP . ($write_mode === 'in-place' ? ' ' . AIPDB_CON_HTACCESS_TIP_INPLACE : '');
 if (!is_file($htaccess_path)) {
     $file_state = [AIPDB_CON_FILE_MISSING, 'aipdb-bad'];
-} elseif (abuseipdb_htaccess_rules_are_off($htaccess_content)) {
-    $file_state = [AIPDB_CON_FILE_RULES_OFF, 'aipdb-bad'];
-    $file_tip = AIPDB_CON_HTACCESS_TIP_RULES_OFF;
+} elseif ($open_lines !== '') {
+    $file_state = [sprintf(AIPDB_CON_FILE_RULES_OFF, $open_lines), 'aipdb-bad'];
+    $file_tip = sprintf(AIPDB_CON_HTACCESS_TIP_RULES_OFF, $open_lines);
 } elseif (abuseipdb_htaccess_has_own_rules($htaccess_content)) {
     $file_state = [AIPDB_CON_FILE_OWN_RULES, 'aipdb-bad'];
     $file_tip = AIPDB_CON_HTACCESS_TIP_OWN_RULES;

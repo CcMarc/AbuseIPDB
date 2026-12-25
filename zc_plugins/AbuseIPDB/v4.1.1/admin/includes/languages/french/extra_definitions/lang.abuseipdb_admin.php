@@ -7,8 +7,8 @@
  * @translator  piloujp
  * @copyright   2023-2026
  * @license     GNU General Public License (GPL) - https://www.zen-cart.com/license/2_0.txt
- * @version     4.1.0
- * @updated     12-24-2026
+ * @version     4.1.1
+ * @updated     12-25-2026
  * @github      https://github.com/CcMarc/AbuseIPDB
  */
 
@@ -34,6 +34,7 @@ return [
     'AIPDB_CON_MSG_NOT_BLOCKED' => '%1$s n’a pas été bloqué : %2$s.',
     'AIPDB_CON_SKIP_WHITELISTED' => 'sur liste blanche',
     'AIPDB_CON_SKIP_ALREADY_BLOCKED' => 'déjà bloquée',
+    'AIPDB_CON_SKIP_ALLOWED' => 'votre fichier .htaccess l’autorise avec une ligne Allow from',
     'AIPDB_CON_MSG_RECORDED' => '%s a été enregistré, mais le fichier .htaccess n’a pas pu être mis à jour. Une nouvelle tentative aura lieu lors de la prochaine consultation d’une page de la boutique. Consultez l’onglet « Journaux ».',
     'AIPDB_CON_MSG_BLOCKED' => '%s bloquée.',
     'AIPDB_CON_MSG_UNBLOCKED' => '%s débloquée.',
@@ -63,7 +64,7 @@ return [
     'AIPDB_CON_FILE_MISSING' => 'Manquant',
     'AIPDB_CON_FILE_WRITING_OFF' => 'Écriture désactivée',
     'AIPDB_CON_FILE_OWN_RULES' => 'Règles d’accès propres',
-    'AIPDB_CON_FILE_RULES_OFF' => 'Vos règles sont désactivées',
+    'AIPDB_CON_FILE_RULES_OFF' => 'Vos règles sont désactivées (lignes %s)',
     'AIPDB_CON_FILE_NOT_WRITABLE' => 'Ecriture refusée',
     'AIPDB_CON_FILE_OUT_OF_SYNC' => 'Désynchronisé (%s)',
     'AIPDB_CON_FILE_IN_SYNC' => 'Synchronisé',
@@ -77,7 +78,7 @@ return [
     'AIPDB_CON_HTACCESS_TIP' => '« In sync » (Synchronisé) signifie que la section du fichier .htaccess contient exactement les blocages présentés ici. Utilisez la section « Rewrite » (réécriture) pour les re-synchroniser.',
     'AIPDB_CON_HTACCESS_TIP_INPLACE' => 'Les écritures s’effectuent directement sur place, car le serveur web n’est pas propriétaire de ce fichier. Pour permettre des écritures « atomiques », faites en sorte que l’utilisateur du serveur web soit le propriétaire du fichier « .htaccess » et que le dossier qui le contient soit accessible en écriture.',
     'AIPDB_CON_HTACCESS_TIP_OWN_RULES' => 'Votre fichier .htaccess contient ses propres règles d’accès, par exemple un mot de passe. Un blocage dans le même fichier les désactiverait ; le plugin ne modifie donc pas ce fichier. Les blocages figurent dans cette liste, mais ils n’arrêtent personne. Pour avoir les deux, placez vos règles dans <RequireAll>. Le fichier readme montre comment faire.',
-    'AIPDB_CON_HTACCESS_TIP_RULES_OFF' => 'Votre fichier .htaccess contient ses propres règles d’accès, par exemple un mot de passe, et la section AbuseIPDB du même fichier les désactive. Le plugin ne peut pas retirer cette section, car l’écriture est désactivée ou le fichier n’est pas accessible en écriture. Supprimez le bloc <RequireAll> qui contient « # AbuseIPDB Session Blocks Start ».',
+    'AIPDB_CON_HTACCESS_TIP_RULES_OFF' => 'Votre fichier .htaccess contient ses propres règles d’accès, par exemple un mot de passe, mais elles sont désactivées : le bloc <RequireAll> des lignes %s laisse entrer tout le monde. Déplacez vos règles dans ce bloc <RequireAll>, ou supprimez-le si vous n’avez pas besoin de son contenu. Le plugin vous laisse ce choix, car ces lignes sont peut-être les vôtres ou le fichier ne peut pas être modifié.',
     'AIPDB_CON_TILE_QUOTA' => 'Quota d’API',
     'AIPDB_CON_QUOTA_LEFT' => 'Il reste %1$s sur %2$s',
     'AIPDB_CON_QUOTA_NONE' => 'Aucun appel API enregistré pour le moment',

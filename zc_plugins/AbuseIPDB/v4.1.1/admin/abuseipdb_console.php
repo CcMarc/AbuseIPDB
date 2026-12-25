@@ -6,8 +6,8 @@
  * @author      Marcopolo
  * @copyright   2023-2026
  * @license     GNU General Public License (GPL) - https://www.zen-cart.com/license/2_0.txt
- * @version     4.1.0
- * @updated     12-24-2026
+ * @version     4.1.1
+ * @updated     12-25-2026
  * @github      https://github.com/CcMarc/AbuseIPDB
  */
 
@@ -58,7 +58,7 @@ function abuseipdb_console_removal_message(string $status, string $done): array 
 }
 
 function abuseipdb_console_skip_reason(string $reason): string {
-    $reasons = ['whitelisted' => AIPDB_CON_SKIP_WHITELISTED, 'already blocked' => AIPDB_CON_SKIP_ALREADY_BLOCKED];
+    $reasons = ['whitelisted' => AIPDB_CON_SKIP_WHITELISTED, 'already blocked' => AIPDB_CON_SKIP_ALREADY_BLOCKED, 'allowed in .htaccess' => AIPDB_CON_SKIP_ALLOWED];
     return $reasons[$reason] ?? $reason;
 }
 
