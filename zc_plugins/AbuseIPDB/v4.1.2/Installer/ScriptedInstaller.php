@@ -6,8 +6,8 @@
  * @author      Marcopolo
  * @copyright   2023-2026
  * @license     GNU General Public License (GPL) - https://www.zen-cart.com/license/2_0.txt
- * @version     4.1.1
- * @updated     12-25-2026
+ * @version     4.1.2
+ * @updated     12-26-2026
  * @github      https://github.com/CcMarc/AbuseIPDB
  */
 
@@ -21,7 +21,7 @@ class ScriptedInstaller extends ScriptedInstallBase
 {
     protected string $configGroupTitle = 'AbuseIPDB Configuration';
 
-    public const ABUSEIPDB_CURRENT_VERSION = '4.1.1';
+    public const ABUSEIPDB_CURRENT_VERSION = '4.1.2';
 
     private const SETTING_COUNT = 60;
     protected int $configurationGroupId;

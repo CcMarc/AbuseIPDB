@@ -3,6 +3,23 @@
 File headers (`@version` / `@updated`) record the release that last modified
 each file, not the current release, the same convention as Zen Cart core.
 
+## v4.1.2 (12-26-2026)
+
+Session blocks
+
+- Improved handling of older sections in `.htaccess`. The upgrade takes more
+  of them out by itself, and the red message covers more files.
+- The red message now says to copy your rules into the `<RequireAll>` instead
+  of moving them.
+
+Other
+
+- README: what to check when access rules are set in a folder above the store.
+
+Upgrade from any version with Upgrade in Plugin Manager. No settings are
+added. If your `.htaccess` has access rules of its own, check afterwards that
+they work.
+
 ## v4.1.1 (12-25-2026)
 
 Session blocks

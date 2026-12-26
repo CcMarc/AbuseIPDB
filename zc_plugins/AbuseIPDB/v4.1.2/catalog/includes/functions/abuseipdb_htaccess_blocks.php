@@ -6,8 +6,8 @@
  * @author      Marcopolo
  * @copyright   2023-2026
  * @license     GNU General Public License (GPL) - https://www.zen-cart.com/license/2_0.txt
- * @version     4.1.1
- * @updated     12-25-2026
+ * @version     4.1.2
+ * @updated     12-26-2026
  * @github      https://github.com/CcMarc/AbuseIPDB
  */
 
@@ -163,7 +163,8 @@ function abuseipdb_htaccess_parse(string $content): ?array {
  * Apache takes access rules side by side as alternatives: one that lets the visitor in is enough. The
  * module's own <RequireAll> block lets everyone in but the blocked IPs, so it must not stand beside
  * rules of the store's own. Rules in <Files>, <FilesMatch> and <If> do not count, because Apache
- * follows them whatever the rules for the folder say. Nor does what is written for Apache 2.2 only.
+ * follows them whatever the rules for the folder say. A section that an earlier version left in there
+ * is found all the same. Nor does what is written for Apache 2.2 only.
  *
  * The block is known by the AuthMerging line above it. Up to v4.0.19 it had none, so there it is a
  * <RequireAll> that holds nothing but "Require all granted" and the marked lines, wherever it stands.
@@ -174,7 +175,8 @@ function abuseipdb_htaccess_parse(string $content): ?array {
  *   'own'      => whether the store has access rules that a block of the module would switch off
  *   'group'    => the store's own <RequireAll>, or null. Lines added in there can only refuse visitors
  *   'open'     => the lines of each <RequireAll> that lets everyone in beside rules that limit access,
- *                 which then do nothing, as "from-to"
+ *                 which then do nothing, as "from-to". In <Files>, <FilesMatch> and <If> that is so for
+ *                 the rules in the same place and for those of the folder
  *   'methods'  => lines the module's block needs so that limits on request methods keep working
  *   'merging'  => what the block needs for access rules set above this folder: they are added to it,
  *                 unless rules in this file already take their place
@@ -192,6 +194,8 @@ function abuseipdb_htaccess_layout(string $content): ?array {
     $old_apache = '/^<(?:IfModule "?!(?:mod_authz_core\.c|authz_core_module)"?|IfVersion < ?2\.4(?:\.0)?) ?>/i';
     $skipped = array_keys(array_filter($tags, static fn(array $tag): bool => preg_match($old_apache, $lines[$tag['line']]['text']) === 1));
     $conditions = ['ifmodule', 'ifdefine', 'ifversion', 'iffile', 'ifdirective', 'ifsection'];
+    $matching = ['files', 'filesmatch', 'if', 'elseif', 'else'];
+    $matches = static fn(array $in): array => array_filter($in, static fn(int $index): bool => in_array($tags[$index]['name'], $matching, true));
     $is_group = static fn(int $index, array $or_in = []): bool => $tags[$index]['name'] === 'requireall'
         && array_intersect($tags[$index]['in'], $skipped) === []
         && array_diff($names($tags[$index]['in']), $conditions, $or_in) === [];
@@ -251,7 +255,7 @@ function abuseipdb_htaccess_layout(string $content): ?array {
                 $section['rest'] .= $text;
             }
         }
-        $only_ours = $is_group($section['tag']) && $section['rest'] === '' && $section['methods'] === [];
+        $only_ours = $is_group($section['tag'], $matching) && $section['rest'] === '' && $section['methods'] === [];
         $store_rule = preg_match('/^[ \t]*(?!Require[ \t]+(?:not[ \t]|all[ \t]+granted))[^#\s]/mi', $section['extra'] . $section['rest']) === 1;
         $section['block'] = $section['block'] && !$store_rule && ($section['merging'] !== '' || $only_ours);
     }
@@ -264,7 +268,11 @@ function abuseipdb_htaccess_layout(string $content): ?array {
     foreach ($lines as $line) {
         $words = explode(' ', $line['text']);
         $directive = strtolower($words[0]);
-        if (array_intersect($names($line['in']), ['files', 'filesmatch', 'if', 'elseif', 'else']) !== [] || array_intersect($line['in'], $skipped) !== []) {
+        if (array_intersect($line['in'], $skipped) !== []) {
+            continue;
+        }
+        $for_all = $matches($line['in']) === [];
+        if (!$for_all && $directive !== 'require') {
             continue;
         }
         if ($directive === 'rewriteengine') {
@@ -275,7 +283,7 @@ function abuseipdb_htaccess_layout(string $content): ?array {
             $own = $own || (strcasecmp($words[1] ?? '', 'And') !== 0 && !in_array($line['from'], array_column($sections, 'block_from'), true));
         } elseif (in_array($directive, ['require', 'deny', 'allow'], true)) {
             $in_section = array_filter($sections, static fn(array $section): bool => $line['from'] >= $section['from'] && $line['to'] <= $section['to']);
-            if ($in_section === [] && preg_match('/^(?:Require not ip|Deny from|Allow from) /i', $line['text']) === 1) {
+            if ($for_all && $in_section === [] && preg_match('/^(?:Require not ip|Deny from|Allow from) /i', $line['text']) === 1) {
                 $listed = array_merge($listed, abuseipdb_clean_ips($words));
                 $allowed = $directive === 'allow' ? array_merge($allowed, abuseipdb_clean_ips($words)) : $allowed;
             }
@@ -287,9 +295,9 @@ function abuseipdb_htaccess_layout(string $content): ?array {
             $limit = $limits === [] ? null : $tags[end($limits)];
             $pages = $limit === null ? [] : array_intersect(['GET', 'POST'], $limit['words']);
             if ($limit === null || array_diff($limit['words'], $known) !== [] || ($limit['name'] === 'limit' ? $pages !== [] : count($pages) < 2)) {
-                $own = $own || !$in_group;
+                $own = $own || ($for_all && !$in_group);
                 $rules[] = $line;
-            } elseif (!$in_group) {
+            } elseif ($for_all && !$in_group) {
                 $methods[] = 'Require ' . ($limit['name'] === 'limit' ? 'not ' : '') . 'method ' . implode(' ', $limit['words']);
             }
         }
@@ -301,8 +309,10 @@ function abuseipdb_htaccess_layout(string $content): ?array {
     $open = [];
     foreach ($tags as $index => $tag) {
         $inside = array_filter($rules, static fn(array $line): bool => in_array($index, $line['in'], true));
-        $beside = array_filter(array_diff_key($rules, $inside), static fn(array $line): bool => !$granted($line));
-        if ($beside !== [] && $is_group($index, ['requireany']) && array_filter($inside, $granted) !== [] && array_filter($inside, $limiting) === []) {
+        $limits_here = $matches($tag['in']) === [] ? static fn(array $line): bool => !$granted($line) : $limiting;
+        $beside = array_filter(array_diff_key($rules, $inside), static fn(array $line): bool => $limits_here($line)
+            && array_diff($matches($line['in']), $tag['in']) === []);
+        if ($beside !== [] && $is_group($index, ['requireany', ...$matching]) && array_filter($inside, $granted) !== [] && array_filter($inside, $limiting) === []) {
             $open[] = (substr_count($content, "\n", 0, $tag['from']) + 1) . '-' . (substr_count($content, "\n", 0, $tag['close']) + 1);
         }
     }
@@ -337,10 +347,13 @@ function abuseipdb_htaccess_has_own_rules(string $content): bool {
 
 /**
  * The lines of each <RequireAll> that lets everyone in, so that access rules beside it do nothing, for
- * example "7-9". Empty when there is none.
+ * example "7-9". Empty when there is none. When a marker line is missing or there twice, the file is
+ * read again with the markers as plain comments.
  */
 function abuseipdb_htaccess_open_lines(string $content): string {
-    return implode(', ', abuseipdb_htaccess_layout($content)['open'] ?? []);
+    $layout = abuseipdb_htaccess_layout($content)
+        ?? abuseipdb_htaccess_layout(str_replace('# AbuseIPDB Session Blocks', '# AbuseIPDB unreadable marker', $content));
+    return implode(', ', $layout['open'] ?? []);
 }
 
 /**
