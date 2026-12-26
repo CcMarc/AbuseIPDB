@@ -7,8 +7,8 @@
  * @translator  piloujp
  * @copyright   2023-2026
  * @license     GNU General Public License (GPL) - https://www.zen-cart.com/license/2_0.txt
- * @version     4.1.1
- * @updated     12-25-2026
+ * @version     4.1.2
+ * @updated     12-26-2026
  * @github      https://github.com/CcMarc/AbuseIPDB
  */
 
@@ -78,7 +78,7 @@ return [
     'AIPDB_CON_HTACCESS_TIP' => '「同期している」とは、.htaccess内のセクションに、ここに示されているブロックが過不足なく記載されている状態を指します。「Rewrite」セクションを使用して、それらの内容を整合させてください。',
     'AIPDB_CON_HTACCESS_TIP_INPLACE' => 'Webサーバーはこのファイルを所有していないため、書き込みは「インプレース（その場での上書き）」で行われます。アトミックな書き込みを実現するには、Webサーバーのユーザーを`.htaccess`ファイルの所有者とし、そのファイルが格納されているフォルダーをWebサーバーから書き込み可能にしておく必要があります。',
     'AIPDB_CON_HTACCESS_TIP_OWN_RULES' => '.htaccess には、パスワードなど、ストア独自のアクセス規則があります。同じファイルにブロックを書き込むとその規則が無効になるため、プラグインはこのファイルを変更しません。ブロックはこの一覧に表示されますが、アクセスは止められません。両方を使うには、ご自身の規則を <RequireAll> の中に入れてください。方法は readme に記載しています。',
-    'AIPDB_CON_HTACCESS_TIP_RULES_OFF' => '.htaccess には、パスワードなど、ストア独自のアクセス規則がありますが、無効になっています。%s 行目の <RequireAll> がすべての訪問者を通しているためです。ご自身の規則をその <RequireAll> の中に移すか、中の行が不要であればその <RequireAll> を削除してください。中の行がご自身で追加したものである可能性があるか、ファイルを変更できないため、プラグインは自動では変更しません。',
+    'AIPDB_CON_HTACCESS_TIP_RULES_OFF' => '.htaccess には、パスワードなど、ストア独自のアクセス規則がありますが、無効になっています。%s 行目の <RequireAll> がすべての訪問者を通しているためです。ご自身の規則をその <RequireAll> の中にコピーするか、中の行が不要であればその <RequireAll> を削除してください。中の行がご自身で追加したものである可能性があるか、ファイルを変更できないため、プラグインは自動では変更しません。',
     'AIPDB_CON_TILE_QUOTA' => 'APIクォータ',
     'AIPDB_CON_QUOTA_LEFT' => '%2$sのうち%1$sが残っています',
     'AIPDB_CON_QUOTA_NONE' => 'まだAPI呼び出しは記録されていません',

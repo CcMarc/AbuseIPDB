@@ -2,7 +2,7 @@
 
 ![AbuseIPDB](https://socialify.git.ci/CcMarc/AbuseIPDB/image?custom_description=Block+abusive+IPs+on+your+Zen+Cart+store+with+AbuseIPDB+scores%2C+flood+protection+and+session+rate+limiting&description=1&font=Inter&forks=1&issues=1&language=1&name=1&owner=0&pattern=Signal&pulls=1&stargazers=1&theme=Auto)
 
-[![Version](https://badgen.net/badge/version/v4.1.1/0e8a16)](https://github.com/CcMarc/AbuseIPDB/blob/main/CHANGELOG.md) [![PHP](https://badgen.net/badge/php/8.0%2B/777BB4)](https://www.php.net/)
+[![Version](https://badgen.net/badge/version/v4.1.2/0e8a16)](https://github.com/CcMarc/AbuseIPDB/blob/main/CHANGELOG.md) [![PHP](https://badgen.net/badge/php/8.0%2B/777BB4)](https://www.php.net/)
 [![Zen Cart](https://badgen.net/badge/zen%20cart/2.2.2%2B/F6851F)](https://www.zen-cart.com/)
 [![License](https://badgen.net/badge/license/GPL/blue)](LICENSE.md)
 [![Last Commit](https://badgen.net/github/last-commit/CcMarc/AbuseIPDB/main)](https://github.com/CcMarc/AbuseIPDB/commits/main)
@@ -69,8 +69,8 @@ in Plugin Manager. Settings, cached scores and blocks are kept.
 
 | From | What to know |
 | ---- | ------------ |
-| v4.1.0 | If your `.htaccess` has access rules of its own, such as a password, check in a private browser window that they work. v4.1.0 could leave a part of an older section beside them. The upgrade shows a red message when it finds one, with the lines to look at. No new settings |
-| v4.0.10 to v4.0.19 | If your `.htaccess` has access rules of its own, such as a password or `Require ip`, a block from these versions could switch them off. The upgrade takes it out, or shows a red message with the lines to look at when some of them may be yours. Check afterwards in a private browser window that your rules work, and see [Access rules of your own](#access-rules-of-your-own). No new settings |
+| v4.1.0 or v4.1.1 | If your `.htaccess` has access rules of its own, such as a password, check in a private browser window that they work. These versions could leave a part of an older section beside them. The upgrade shows a red message when it finds one, with the lines to look at. No new settings |
+| v4.0.10 to v4.0.19 | If your `.htaccess` has access rules of its own, such as a password or `Require ip`, a block from these versions could switch them off. The upgrade takes it out, or shows a red message with the lines to look at when some of them may be yours. The plugin cannot see rules set in a folder above the store. If you have some there, look in the store's `.htaccess` for a `<RequireAll>` with `Require all granted` in it and no `AuthMerging` line above it, and delete it if you do not need it. Check afterwards in a private browser window that your rules work, and see [Access rules of your own](#access-rules-of-your-own). No new settings |
 | v4.0.17 or v4.0.18 | Flood blocks are shorter: they now end after their `Flood Reset (seconds)` setting. Before, 1800 meant 30 hours for country and foreign flood, and 2-octet and 3-octet blocks had no time limit. Raise the settings if you want longer blocks. Two new settings, the minimum scores for 2-octet and 3-octet flood, start at 0, which blocks as before |
 | v4.0.16 | One new setting, `Additional Home Country Codes`, empty by default. Nothing changes until you fill it in |
 | v4.0.15 | If you plan to uninstall the plugin, upgrade first so the corrected uninstaller is the one that runs |
@@ -239,10 +239,12 @@ has to allow everyone but the blocked IPs, so in a file with a password or a
   enabled.
 - **Your rules are off** in the console means that a `<RequireAll>` in the
   file lets everyone in, so the rules beside it do nothing. The console names
-  its lines. Move your rules into that `<RequireAll>`, or delete it if you do
-  not need what is in it.
+  its lines. Copy your rules into that `<RequireAll>`, or delete it if you do
+  not need what is in it. To let everyone open one file on purpose, put
+  `Require all granted` in its `<Files>` section without a `<RequireAll>`.
 - Rules in `<Files>` or `<FilesMatch>` cover only those files and do not
-  count. Rules set above the store's folder stay in force beside the section.
+  count. Rules set above the store's folder stay in force beside a section
+  written by v4.1.0 or later.
 
 ### AbuseIPDB Console
 
@@ -357,7 +359,7 @@ check, which saves API calls. Spiders are recognized with Zen Cart's own
 ## Translations
 
 All admin text lives in language files. English is in
-`zc_plugins/AbuseIPDB/v4.1.1/admin/includes/languages/english/extra_definitions/`:
+`zc_plugins/AbuseIPDB/v4.1.2/admin/includes/languages/english/extra_definitions/`:
 
 - `lang.abuseipdb_admin.php`: the console, the Who's Online shields and
   legend, the dashboard widget and the settings page helpers.
