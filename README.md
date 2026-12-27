@@ -2,7 +2,7 @@
 
 ![AbuseIPDB](https://socialify.git.ci/CcMarc/AbuseIPDB/image?custom_description=Block+abusive+IPs+on+your+Zen+Cart+store+with+AbuseIPDB+scores%2C+flood+protection+and+session+rate+limiting&description=1&font=Inter&forks=1&issues=1&language=1&name=1&owner=0&pattern=Signal&pulls=1&stargazers=1&theme=Auto)
 
-[![Version](https://badgen.net/badge/version/v4.1.2/0e8a16)](https://github.com/CcMarc/AbuseIPDB/blob/main/CHANGELOG.md) [![PHP](https://badgen.net/badge/php/8.0%2B/777BB4)](https://www.php.net/)
+[![Version](https://badgen.net/badge/version/v4.2.0/0e8a16)](https://github.com/CcMarc/AbuseIPDB/blob/main/CHANGELOG.md) [![PHP](https://badgen.net/badge/php/8.0%2B/777BB4)](https://www.php.net/)
 [![Zen Cart](https://badgen.net/badge/zen%20cart/2.2.2%2B/F6851F)](https://www.zen-cart.com/)
 [![License](https://badgen.net/badge/license/GPL/blue)](LICENSE.md)
 [![Last Commit](https://badgen.net/github/last-commit/CcMarc/AbuseIPDB/main)](https://github.com/CcMarc/AbuseIPDB/commits/main)
@@ -12,10 +12,11 @@ Protects a Zen Cart store from abusive IP addresses. Each visitor's IP is
 checked against the [AbuseIPDB](https://www.abuseipdb.com) confidence score
 and blocked when the score passes your threshold.
 
-Around that sit the tools a busy store needs: a cache that keeps API calls
-low, flood protection by IP range and by country, manual whitelists and
-blacklists, country blocking, and session rate limiting that writes
-blocks to `.htaccess`. Everything is managed from the admin.
+Around that sit the tools a busy store needs: a cache and AbuseIPDB's own
+list of the worst addresses that keep API calls low, flood protection by IP
+range and by country, manual whitelists and blacklists, country blocking,
+and session rate limiting that writes blocks to `.htaccess`. Everything is
+managed from the admin.
 
 ## How it presents
 
@@ -65,12 +66,14 @@ core file is uploaded or changed.
 ## Upgrade
 
 Upload the new version folder beside the installed one and use **Upgrade**
-in Plugin Manager. Settings, cached scores and blocks are kept.
+in Plugin Manager. Settings, cached scores and blocks are kept. Read the row
+of your version and the rows above it.
 
 | From | What to know |
 | ---- | ------------ |
-| v4.1.0 or v4.1.1 | If your `.htaccess` has access rules of its own, such as a password, check in a private browser window that they work. These versions could leave a part of an older section beside them. The upgrade shows a red message when it finds one, with the lines to look at. No new settings |
-| v4.0.10 to v4.0.19 | If your `.htaccess` has access rules of its own, such as a password or `Require ip`, a block from these versions could switch them off. The upgrade takes it out, or shows a red message with the lines to look at when some of them may be yours. The plugin cannot see rules set in a folder above the store. If you have some there, look in the store's `.htaccess` for a `<RequireAll>` with `Require all granted` in it and no `AuthMerging` line above it, and delete it if you do not need it. Check afterwards in a private browser window that your rules work, and see [Access rules of your own](#access-rules-of-your-own). No new settings |
+| v4.1.2 | The [AbuseIPDB list](#abuseipdb-list) is new. It is off until you turn it on. Three new settings |
+| v4.1.0 or v4.1.1 | If your `.htaccess` has access rules of its own, such as a password, check in a private browser window that they work. These versions could leave a part of an older section beside them. The upgrade shows a red message when it finds one, with the lines to look at. The plugin cannot see rules set in a folder above the store. If you have some there, look in the store's `.htaccess` for a `<RequireAll>` with `Require all granted` in it and no `AuthMerging` line directly above it, and delete it if you do not need it. No new settings |
+| v4.0.10 to v4.0.19 | If your `.htaccess` has access rules of its own, such as a password or `Require ip`, a block from these versions could switch them off. The upgrade takes it out, or shows a red message with the lines to look at when some of them may be yours. The plugin cannot see rules set in a folder above the store. If you have some there, look in the store's `.htaccess` for a `<RequireAll>` with `Require all granted` in it and no `AuthMerging` line directly above it, and delete it if you do not need it. Check afterwards in a private browser window that your rules work, and see [Access rules of your own](#access-rules-of-your-own). No new settings |
 | v4.0.17 or v4.0.18 | Flood blocks are shorter: they now end after their `Flood Reset (seconds)` setting. Before, 1800 meant 30 hours for country and foreign flood, and 2-octet and 3-octet blocks had no time limit. Raise the settings if you want longer blocks. Two new settings, the minimum scores for 2-octet and 3-octet flood, start at 0, which blocks as before |
 | v4.0.16 | One new setting, `Additional Home Country Codes`, empty by default. Nothing changes until you fill it in |
 | v4.0.15 | If you plan to uninstall the plugin, upgrade first so the corrected uninstaller is the one that runs |
@@ -129,6 +132,55 @@ backups.
 - Test mode blocks the IPs in `Test IP Addresses` whatever their score, for
   checking your setup.
 
+### AbuseIPDB list
+
+AbuseIPDB publishes a list of the worst addresses. They all have a score of
+100. The plugin can load the list once a day and block a visitor on it
+without a lookup.
+
+To use it:
+
+1. In Configuration > AbuseIPDB Settings, set **Use the AbuseIPDB List?** to
+   true. It is off until you do.
+2. The list loads by itself after the next page view in your store. To load
+   it at once, open Tools > AbuseIPDB Console and press **Update now** in the
+   AbuseIPDB list tile.
+3. The tile then shows how many addresses are loaded and how many visitors
+   they blocked today. In Who's Online, a visitor blocked by the list has a
+   black shield. IP Lookup in the console tells you whether a single address
+   is on the list.
+
+What to know:
+
+- The list leaves more of your daily lookups for other visitors. It also
+  keeps the worst addresses out when the lookups for the day are used up,
+  because a visitor who cannot be looked up is let in.
+- There is nothing else to set up and no cron job. The plugin uses your API
+  key and loads the list after a visitor's page was sent. With PHP-FPM or
+  LiteSpeed nobody waits for it. On other servers, the page of that one
+  visitor a day can show as loading for a few seconds longer.
+- A free AbuseIPDB account gets up to 10,000 addresses at a time and may
+  load the list five times a day. Stores with the same API key share that.
+  With a larger plan, one download brings up to 50,000.
+- The list changes all the time. **Keep Addresses (days)** (default 7) keeps
+  an address for that long after AbuseIPDB took it off the list, so your
+  list grows beyond one download. 0 uses only the latest download.
+- When an address on the list visits your store, its score goes into the
+  cache as after a lookup, dated with the download. Other plugins that read
+  the cache see it, and it counts for `Cache Time` or `Extended Cache Time`
+  as usual.
+- **Maximum Addresses** (default 50,000) limits the size. The addresses that
+  left the list first are removed first.
+- When a download does not work, the list you have stays in use, and the
+  plugin tries again an hour later or when AbuseIPDB says so. When none
+  works for days, the addresses stop counting, so nobody stays blocked by
+  an old list.
+- The list has its own database table. It is never written to `.htaccess`.
+- `Score Threshold` applies as usual. With a threshold above 100 the list
+  blocks nobody.
+- If a customer is on the list, look up the IP in the console and use **Add
+  to whitelist**.
+
 ### Whitelist and blacklist
 
 - Whitelisted IPs skip every check. Blacklisted IPs are blocked at once.
@@ -179,6 +231,8 @@ session.
 - An IP that reaches the threshold in the time window (default 100 in 60
   seconds) is queued, and the next page view of any visitor writes it to
   its own section of `.htaccess`.
+- Visitors who share an IP address, such as an office, are counted
+  together. Keep that in mind before you lower the threshold.
 - Blocks expire on their own (default 30 days). No cron job is needed.
   While the plugin is disabled or **Enable AbuseIPDB?** is false, the blocks
   stay and do not expire.
@@ -244,7 +298,8 @@ has to allow everyone but the blocked IPs, so in a file with a password or a
   `Require all granted` in its `<Files>` section without a `<RequireAll>`.
 - Rules in `<Files>` or `<FilesMatch>` cover only those files and do not
   count. Rules set above the store's folder stay in force beside a section
-  written by v4.1.0 or later.
+  with an `AuthMerging` line directly above it, as the plugin writes it
+  since v4.1.0.
 
 ### AbuseIPDB Console
 
@@ -256,11 +311,14 @@ Under Tools > AbuseIPDB Console.
   many, change expiry, or unblock and whitelist in one step.
 - **Status tiles**: active blocks, blocks expiring in 24 hours, the expiry
   setting, whether `.htaccess` matches the block list or has access rules of
-  your own, and your remaining API quota.
+  your own, and your remaining API quota. With the AbuseIPDB list on, one
+  more tile shows how many visitors it blocked today, how many addresses it
+  has and when it was loaded, with a button to load it now.
 - **Backups**: a copy of `.htaccess` is saved before every change. The
   five newest are kept and any of them can be restored.
 - **IP Lookup**: what the module already knows about an IP, including its
-  score, country, block status and flood counters. No API call is made.
+  score, country, block status and flood counters, and whether it is on the
+  AbuseIPDB list. No API call is made.
 - **Logs**: the module's log files, newest lines first.
 
 Safeguards:
@@ -287,6 +345,7 @@ Safeguards:
   | Shield | Meaning |
   | ------ | ------- |
   | Red | Score block (SB) |
+  | Black | On the AbuseIPDB list (AL) |
   | Purple | IP blacklist (IB) |
   | Blue | Manual country block (MC) |
   | Teal | Country flood (CF) |
@@ -321,6 +380,8 @@ check, which saves API calls. Spiders are recognized with Zen Cart's own
   or returns an error, lookups pause for one minute, or for up to 15
   minutes when the quota has run out. Pages load normally during a pause,
   and scores already in the cache keep working.
+- Loading the AbuseIPDB list has its own daily limit at AbuseIPDB. It does
+  not use up your lookups, and a failed download does not pause them.
 - An IP without a score counts as score 0. It is not blocked by its score,
   nor by a flood check that has a minimum score above 0.
 - After every API call the module records the quota AbuseIPDB reported.
@@ -338,15 +399,16 @@ check, which saves API calls. Spiders are recognized with Zen Cart's own
    **Defer to External Triage** is on.
 3. A blacklisted IP is blocked.
 4. A known spider is let through, when allowed.
-5. The score is read from the cache, or from the AbuseIPDB API when the
-   cache has no current record.
+5. The score is read from the AbuseIPDB list when it is on, from the cache,
+   or from the AbuseIPDB API when neither has a current record.
 6. Flood counters are updated.
 7. Session rate limiting counts the session and queues the IP for an
    `.htaccess` block when it reaches the threshold.
-8. Manual country blocks, the 2-octet and 3-octet floods, country flood and
+8. An IP on the AbuseIPDB list is blocked.
+9. Manual country blocks, the 2-octet and 3-octet floods, country flood and
    foreign flood are checked.
-9. An IP whose score is at or above the threshold is blocked.
-10. Anything else is treated as safe.
+10. An IP whose score is at or above the threshold is blocked.
+11. Anything else is treated as safe.
 
 ## Compatibility
 
@@ -359,7 +421,7 @@ check, which saves API calls. Spiders are recognized with Zen Cart's own
 ## Translations
 
 All admin text lives in language files. English is in
-`zc_plugins/AbuseIPDB/v4.1.2/admin/includes/languages/english/extra_definitions/`:
+`zc_plugins/AbuseIPDB/v4.2.0/admin/includes/languages/english/extra_definitions/`:
 
 - `lang.abuseipdb_admin.php`: the console, the Who's Online shields and
   legend, the dashboard widget and the settings page helpers.

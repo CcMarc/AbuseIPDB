@@ -3,6 +3,44 @@
 File headers (`@version` / `@updated`) record the release that last modified
 each file, not the current release, the same convention as Zen Cart core.
 
+## v4.2.0 (12-27-2026)
+
+AbuseIPDB list
+
+- New: the plugin can load AbuseIPDB's own list of the worst addresses once a
+  day. A visitor on it is blocked without a lookup, which leaves more of your
+  daily lookups for other visitors. Off by default. No cron job is needed.
+- An address that AbuseIPDB takes off the list stays blocked for a number of
+  days you choose, and you set how many addresses to keep at most.
+- Who's Online shows a black shield for a visitor on the list. The console
+  has a tile with the size of the list, its last update, the visitors blocked
+  today and an **Update now** button. IP Lookup says whether an address is on
+  the list, and the log has its own wording for it.
+
+Session blocks
+
+- An IP that your own `.htaccess` allows with `Allow from` is logged once,
+  not on each page view.
+- Bug fix: a `Deny from` line of your own that has no effect, for example
+  because of an `Allow from all`, no longer counts as a block. The plugin
+  then blocks the IP itself.
+- More ways to write a section for Apache 2.2 are recognized, so that no
+  block goes in there.
+- The red message covers more files.
+- The upgrade no longer logs a line about the blocks of v4.0.9 or earlier
+  when there are none.
+
+Other
+
+- The settings for session rate limiting now say that each page view counts
+  as one session.
+- Bug fix: the upgrade from v4.0.4 or earlier could stop with database errors
+  on a server with strict database settings.
+- README: clearer advice for access rules set in a folder above the store.
+
+Upgrade from any version with Upgrade in Plugin Manager. Three settings are
+added.
+
 ## v4.1.2 (12-26-2026)
 
 Session blocks
